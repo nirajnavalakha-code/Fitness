@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover'>
+<meta name='theme-color' content='#ffffff'>
+<title>CampusFit</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f3f4f6;color:#111}
+.app{max-width:430px;margin:auto;min-height:100vh;padding:18px 18px 90px}
+.card{background:rgba(255,255,255,.9);backdrop-filter:blur(16px);border-radius:24px;padding:18px;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+input,select{width:100%;padding:14px;border:none;background:#f3f3f3;border-radius:14px;margin:8px 0;font-size:16px}
+button,.item{width:100%;padding:14px;border:none;border-radius:16px;background:#fff;margin:8px 0;cursor:pointer;font-size:16px}
+.primary{background:#111;color:#fff}.tabs{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;background:rgba(255,255,255,.95);display:flex;padding:10px;gap:8px;border-top:1px solid #eee}
+.tab{flex:1;padding:12px;text-align:center;border-radius:14px;background:#f3f3f3;cursor:pointer;font-size:12px}.active{background:#111;color:#fff}.hidden{display:none}.metric{font-size:14px;color:#666}.big{font-size:28px;font-weight:700} h2{margin:0 0 10px} .small{font-size:13px;color:#666}
+</style>
+</head>
+<body>
+<div class='app'>
+<div id='onboarding'>
+<div class='card'>
+<div class='big'>CampusFit</div><p>Apple-style fitness for Indian students</p>
+<input id='name' placeholder='Name'>
+<input id='age' type='number' placeholder='Age'>
+<select id='goal'><option value='muscle_gain'>Muscle Gain</option><option value='fat_loss'>Fat Loss</option><option value='maintenance'>Maintenance</option></select>
+<select id='level'><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+<input id='height' type='number' placeholder='Height (cm)'>
+<input id='weight' type='number' placeholder='Weight (kg)'>
+<input id='target' type='number' placeholder='Target Weight (kg)'>
+<button class='primary' onclick='saveProfile()'>Start</button>
+</div></div>
+
+<div id='main' class='hidden'>
+<div id='dashboardView'></div>
+<div id='workoutView' class='hidden'></div>
+<div id='nutritionView' class='hidden'></div>
+<div id='progressView' class='hidden'></div>
+<div id='profileView' class='hidden'></div>
+</div>
+</div>
+<div id='tabs' class='tabs hidden'>
+<div class='tab active' onclick="showTab('dashboard')">Home</div>
+<div class='tab' onclick="showTab('workout')">Workout</div>
+<div class='tab' onclick="showTab('nutrition')">Meals</div>
+<div class='tab' onclick="showTab('progress')">Progress</div>
+<div class='tab' onclick="showTab('profile')">Profile</div>
+</div>
+<script>
+const workoutPlans={muscle_gain:['Push Day','Pull Day','Leg Day','Upper Hypertrophy'],fat_loss:['Full Body Circuit','HIIT + Core','Incline Walk','Core Burn'],maintenance:['Strength Full Body','Mobility','Upper Lower']};
+const mealDB={muscle_gain:[['Paneer Bhurji + Roti',25,520,70],['Dal Chawal + Curd',20,480,50],['Peanut Butter Toast + Milk',16,350,35]],fat_loss:[['Poha + Curd',12,280,35],['Moong Chilla',18,320,40],['Sprouts Chaat',14,220,30]],maintenance:[['Khichdi + Curd',15,350,45],['Upma',9,260,25],['Banana Oats Shake',12,300,30]]};
+let state=JSON.parse(localStorage.getItem('campusfit_pwa'))||{habits:{Water:false,Workout:false,Sleep:false,Meals:false},logs:[],weights:[]};
+function save(){localStorage.setItem('campusfit_pwa',JSON.stringify(state));}
+function saveProfile(){state.profile={name:name.value,age:+age.value,goal:goal.value,level:level.value,height:+height.value,weight:+weight.value,target:+target.value};state.weights=[state.profile.weight];save();render();}
+function bmi(){const p=state.profile; return (p.weight/((p.height/100)**2)).toFixed(1)}
+function protein(){const p=state.profile; return Math.round(p.weight*(p.goal==='muscle_gain'?1.8:1.2));}
+function calories(){const p=state.profile; const base=Math.round(24*p.weight); return p.goal==='fat_loss'?base-300:p.goal==='muscle_gain'?base+300:base;}
+function logWorkout(w){state.logs.push({type:'workout',name:w,date:new Date().toLocaleDateString()});state.habits.Workout=true;save();render();}
+function toggleHabit(h){state.habits[h]=!state.habits[h];save();render();}
+function toggleMeal(name){state.habits.Meals=true; state.meals=state.meals||{}; state.meals[name]=!state.meals[name]; save(); render();}
+function addWeight(){const v=prompt('Enter current weight (kg)'); if(v){state.profile.weight=+v; state.weights.push(+v); save(); render();}}
+function showTab(tab){['dashboard','workout','nutrition','progress','profile'].forEach(t=>document.getElementById(t+'View').classList.add('hidden')); document.getElementById(tab+'View').classList.remove('hidden'); document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active')); event.target.classList.add('active');}
+function render(){ if(!state.profile){onboarding.classList.remove('hidden'); main.classList.add('hidden'); tabs.classList.add('hidden'); return;} onboarding.classList.add('hidden'); main.classList.remove('hidden'); tabs.classList.remove('hidden'); const p=state.profile;
+ dashboardView.innerHTML=`<div class='card'><div class='big'>Hi ${p.name}</div><div class='metric'>Goal: ${p.goal.replace('_',' ')}</div></div><div class='card'><h2>Goal Engine</h2><div>BMI: ${bmi()}</div><div>Protein: ${protein()}g/day</div><div>Calories: ${calories()} kcal/day</div></div><div class='card'><h2>Habit Tracker</h2>${Object.keys(state.habits).map(h=>`<div class='item' onclick="toggleHabit('${h}')">${state.habits[h]?'✅':'⬜'} ${h}</div>`).join('')}</div>`;
+ workoutView.innerHTML=`<div class='card'><h2>Workout Plan</h2>${workoutPlans[p.goal].map(w=>`<div class='item' onclick="logWorkout('${w}')">${w}</div>`).join('')}</div><div class='card'><h2>Workout History</h2>${state.logs.filter(l=>l.type==='workout').slice(-5).map(l=>`<div class='small'>${l.date} • ${l.name}</div>`).join('')||'No workouts yet'}</div>`;
+ nutritionView.innerHTML=`<div class='card'><h2>Budget Meals</h2>${mealDB[p.goal].map(m=>`<div class='item' onclick="toggleMeal('${m[0]}')">${state.meals&&state.meals[m[0]]?'✅':'⬜'} ${m[0]}<div class='small'>${m[1]}g protein • ${m[2]} kcal • ₹${m[3]}</div></div>`).join('')}</div>`;
+ progressView.innerHTML=`<div class='card'><h2>Progress</h2><div>Current Weight: ${p.weight} kg</div><div>Target: ${p.target} kg</div><div>Entries: ${state.weights.length}</div><button class='primary' onclick='addWeight()'>Log New Weight</button></div>`;
+ profileView.innerHTML=`<div class='card'><h2>Profile</h2><div>${p.name}</div><div>${p.age} yrs • ${p.level}</div><div>${p.height} cm • ${p.weight} kg</div><div class='small'>Offline-first local app</div></div>`;
+}
+render();
+</script>
+</body>
+</html>
